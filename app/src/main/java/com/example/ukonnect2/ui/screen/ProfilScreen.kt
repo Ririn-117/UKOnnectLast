@@ -3,6 +3,9 @@
 package com.example.ukonnect2.ui.screen
 
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,8 +23,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.ukonnect2.R
 import com.example.ukonnect2.notifications.AbsensiReminderScheduler
 import kotlinx.coroutines.launch
@@ -38,14 +43,42 @@ fun ProfilScreen(onLogout: () -> Unit) {
     var divisi by remember { mutableStateOf("-") }
     var infoKegiatan by remember { mutableStateOf(true) }
     var pengingatJadwal by remember { mutableStateOf(false) }
+    var pengingatPeminjaman by remember { mutableStateOf(false) }
+    var profilePhotoUri by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("ukonnect_prefs", Context.MODE_PRIVATE)
+        username = prefs.getString("username", "-") ?: "-"
+        nama = prefs.getString("nama", "-") ?: "-"
+        memberId = prefs.getString("member_id", "-") ?: "-"
+        divisi = prefs.getString("divisi", "-") ?: "-"
         pengingatJadwal = prefs.getBoolean("pengingat_jadwal", false)
+        pengingatPeminjaman = prefs.getBoolean("pengingat_peminjaman", false)
+        profilePhotoUri = prefs.getString("profile_photo_uri", null)
         if (pengingatJadwal) {
             AbsensiReminderScheduler.schedule(context)
         }
     }
+
+    val pickProfilePhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri: Uri? ->
+            if (uri != null) {
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (_: SecurityException) {
+                    // Permission might already be granted or not persistable
+                }
+
+                val prefs = context.getSharedPreferences("ukonnect_prefs", Context.MODE_PRIVATE)
+                prefs.edit().putString("profile_photo_uri", uri.toString()).apply()
+                profilePhotoUri = uri.toString()
+            }
+        }
+    )
 
     var showEditProfileDialog by remember { mutableStateOf(false) }
     var editUsername by remember { mutableStateOf("") }
@@ -106,6 +139,14 @@ fun ProfilScreen(onLogout: () -> Unit) {
                             memberId = if (newMemberId.isBlank()) "-" else newMemberId
                             divisi = if (newDivisi.isBlank()) "-" else newDivisi
                         }
+
+                        val prefs = context.getSharedPreferences("ukonnect_prefs", Context.MODE_PRIVATE)
+                        prefs.edit()
+                            .putString("username", if (newUsername.isBlank()) "-" else newUsername)
+                            .putString("nama", if (newNama.isBlank()) "-" else newNama)
+                            .putString("member_id", if (newMemberId.isBlank()) "-" else newMemberId)
+                            .putString("divisi", if (newDivisi.isBlank()) "-" else newDivisi)
+                            .apply()
 
                         showEditProfileDialog = false
                     }
@@ -177,14 +218,25 @@ fun ProfilScreen(onLogout: () -> Unit) {
                     modifier = Modifier
                         .size(120.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFFFCC99))
-                )
+                        .background(Color(0xFFFFCC99)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (!profilePhotoUri.isNullOrBlank()) {
+                        AsyncImage(
+                            model = profilePhotoUri,
+                            contentDescription = "Foto Profil",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(Color(0xFFFF7A00))
-                        .align(Alignment.BottomEnd),
+                        .align(Alignment.BottomEnd)
+                        .clickable { pickProfilePhotoLauncher.launch(arrayOf("image/*")) },
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -220,8 +272,6 @@ fun ProfilScreen(onLogout: () -> Unit) {
                         editDivisi = if (divisi == "-") "" else divisi
                         showEditProfileDialog = true
                     }
-                    HorizontalDivider(color = Color(0xFFFFE5CC))
-                    MenuItem(R.drawable.ic_lock, "Ubah Kata Sandi")
                 }
             }
 
@@ -252,6 +302,18 @@ fun ProfilScreen(onLogout: () -> Unit) {
                         } else {
                             AbsensiReminderScheduler.cancel(context)
                             Toast.makeText(context, "Pengingat jadwal dimatikan", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    HorizontalDivider(color = Color(0xFFFFE5CC))
+                    SwitchItem(R.drawable.ic_borrow, "Pengingat Peminjaman", pengingatPeminjaman) {
+                        pengingatPeminjaman = it
+                        val prefs = context.getSharedPreferences("ukonnect_prefs", Context.MODE_PRIVATE)
+                        prefs.edit().putBoolean("pengingat_peminjaman", it).apply()
+
+                        if (it) {
+                            Toast.makeText(context, "Pengingat peminjaman diaktifkan", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Pengingat peminjaman dimatikan", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }

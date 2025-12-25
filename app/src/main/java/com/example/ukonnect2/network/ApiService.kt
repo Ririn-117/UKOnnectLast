@@ -82,6 +82,12 @@ interface ApiService {
 
     @DELETE("absensi/{id}")
     suspend fun deleteAbsensi(@Path("id") id: String): MessageResponse
+
+    @PUT("absensi/{id}")
+    suspend fun updateAbsensi(
+        @Path("id") id: String,
+        @Body request: AbsensiUpdateRequest
+    ): MessageResponse
 }
 
 // =========================
@@ -169,3 +175,4 @@ data class AbsensiUpsertRequest(
     val qrValue: String,
     val status: String
 )
+data class AbsensiUpdateRequest(val tipe: String)

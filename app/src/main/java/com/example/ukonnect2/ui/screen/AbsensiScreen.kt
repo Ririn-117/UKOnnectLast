@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ukonnect2.R
 import com.example.ukonnect2.network.AbsensiDto
+import com.example.ukonnect2.network.AbsensiUpdateRequest
 import com.example.ukonnect2.network.RetrofitClient
 import kotlinx.coroutines.launch
 
@@ -29,6 +31,11 @@ fun AbsensiScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val api = remember { RetrofitClient.instance }
     var riwayatList by remember { mutableStateOf<List<AbsensiDto>>(emptyList()) }
+    
+    // State untuk dialog edit
+    var showEditDialog by remember { mutableStateOf(false) }
+    var editingItem by remember { mutableStateOf<AbsensiDto?>(null) }
+    var editedTipe by remember { mutableStateOf("") }
 
     fun refresh() {
         scope.launch {
@@ -41,6 +48,44 @@ fun AbsensiScreen(onBack: () -> Unit) {
 
     LaunchedEffect(Unit) {
         refresh()
+    }
+    
+    // Dialog Edit Nama Kegiatan
+    if (showEditDialog && editingItem != null) {
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            title = { Text("Edit Nama Kegiatan") },
+            text = {
+                OutlinedTextField(
+                    value = editedTipe,
+                    onValueChange = { editedTipe = it },
+                    label = { Text("Nama Kegiatan") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                api.updateAbsensi(editingItem!!.id, AbsensiUpdateRequest(editedTipe))
+                                showEditDialog = false
+                                refresh()
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }
+                ) {
+                    Text("Simpan", color = Color(0xFFFF9800))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -88,6 +133,11 @@ fun AbsensiScreen(onBack: () -> Unit) {
                     riwayatList.forEach { item ->
                         RiwayatCard(
                             item = item,
+                            onEdit = {
+                                editingItem = item
+                                editedTipe = item.tipe
+                                showEditDialog = true
+                            },
                             onDelete = {
                                 scope.launch {
                                     try {
@@ -109,6 +159,7 @@ fun AbsensiScreen(onBack: () -> Unit) {
 @Composable
 fun RiwayatCard(
     item: AbsensiDto,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
@@ -156,6 +207,9 @@ fun RiwayatCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = Color(0xFFFF9800))
             }
             IconButton(onClick = onDelete) {
                 Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = Color.Red)

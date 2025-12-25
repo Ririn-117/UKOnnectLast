@@ -188,13 +188,21 @@ fun MainScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
-    
+
+    var profilePhotoUri by remember { mutableStateOf<String?>(null) }
+    var username by remember { mutableStateOf("-") }
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("ukonnect_prefs", android.content.Context.MODE_PRIVATE)
+        profilePhotoUri = prefs.getString("profile_photo_uri", null)
+        username = prefs.getString("username", "-") ?: "-"
+    }
+
     var aktivitasDiikuti by remember { mutableStateOf(0) }
     val fotoDiGaleri = galeriVM.galeriList.size
     LaunchedEffect(Unit) {
         galeriVM.refresh()
     }
-    
+
     // Ambil data absensi dari API
     var totalAbsensi by remember { mutableStateOf(0) }
     var suksesAbsensi by remember { mutableStateOf(0) }
@@ -230,8 +238,8 @@ fun MainScreen(
                     aktivitasDiikuti = aktivitasList.count { aktivitas ->
                         val s = aktivitas.status
                         s.equals("COMPLETED", ignoreCase = true) ||
-                            s.equals("SELESAI", ignoreCase = true) ||
-                            s.equals("Selesai", ignoreCase = true)
+                                s.equals("SELESAI", ignoreCase = true) ||
+                                s.equals("Selesai", ignoreCase = true)
                     }
                 } else {
                     aktivitasDiikuti = 0
@@ -241,7 +249,7 @@ fun MainScreen(
             }
         }
     }
-    
+
     LaunchedEffect(Unit) {
         refreshAbsensi()
         refreshAktivitas()
@@ -287,16 +295,25 @@ fun MainScreen(
                         shape = CircleShape,
                         color = Color(0xFFFFE0B2)
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_profile),
-                            contentDescription = "Profile",
-                            tint = Color(0xFFFF9800),
-                            modifier = Modifier.padding(10.dp)
-                        )
+                        if (!profilePhotoUri.isNullOrBlank()) {
+                            AsyncImage(
+                                model = profilePhotoUri,
+                                contentDescription = "Profile",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_profile),
+                                contentDescription = "Profile",
+                                tint = Color(0xFFFF9800),
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
                     }
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "Selamat Datang, Saringan!",
+                        text = "Selamat Datang, $username!",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1B1B1B)
