@@ -132,9 +132,8 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
                                             }
                                             SessionManager.setSession(token, userId)
                                             
-                                            // Kirim ulang FCM token dengan userId yang benar
-                                            val fcmTokenManager = FCMTokenManager(context)
-                                            fcmTokenManager.initializeFCMToken()
+                                            // Kirim ulang FCM token setelah login agar terikat ke user yang benar
+                                            FCMTokenManager(context).initializeFCMToken()
                                             
                                             onLoginSuccess()
                                         } else {

@@ -3,6 +3,8 @@ package com.example.ukonnect2.ui.screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -129,8 +131,11 @@ fun AbsensiScreen(onBack: () -> Unit) {
                     color = Color.Gray
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    riwayatList.forEach { item ->
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(riwayatList, key = { it.id }) { item ->
                         RiwayatCard(
                             item = item,
                             onEdit = {

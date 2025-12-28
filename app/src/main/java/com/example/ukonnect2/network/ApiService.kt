@@ -17,8 +17,8 @@ interface ApiService {
     @POST("register")
     fun register(@Body request: RegisterRequest): Call<RegisterResponse>
 
-    // FCM Token
-    @POST("fcm-token")
+    // FCM Token (dengan auth - token terikat ke user yang login)
+    @POST("update-fcm-token")
     suspend fun updateFCMToken(@Body request: FcmTokenRequest): MessageResponse
 
     // Aktivitas
@@ -33,6 +33,9 @@ interface ApiService {
         @Path("id") id: Int,
         @Body request: AktivitasUpsertRequest
     ): AktivitasDto
+
+    @PUT("aktivitas/{id}/selesai")
+    suspend fun selesaikanAktivitas(@Path("id") id: Int): MessageResponse
 
     @DELETE("aktivitas/{id}")
     suspend fun deleteAktivitas(@Path("id") id: Int): MessageResponse
@@ -54,6 +57,9 @@ interface ApiService {
         @Body request: PeminjamanKembalikanRequest
     ): PeminjamanKembalikanResponse
 
+    @PUT("peminjaman/{id}/batal")
+    suspend fun batalkanPeminjaman(@Path("id") id: String): MessageResponse
+
     @DELETE("peminjaman/{id}")
     suspend fun deletePeminjaman(@Path("id") id: String): MessageResponse
 
@@ -70,6 +76,12 @@ interface ApiService {
         @Part("hari") hari: RequestBody
     ): GaleriDto
 
+    @PUT("galeri/{id}")
+    suspend fun updateGaleri(
+        @Path("id") id: Int,
+        @Body request: GaleriUpdateRequest
+    ): MessageResponse
+
     @DELETE("galeri/{id}")
     suspend fun deleteGaleri(@Path("id") id: Int): MessageResponse
 
@@ -80,14 +92,14 @@ interface ApiService {
     @POST("absensi")
     suspend fun upsertAbsensi(@Body request: AbsensiUpsertRequest): MessageResponse
 
-    @DELETE("absensi/{id}")
-    suspend fun deleteAbsensi(@Path("id") id: String): MessageResponse
-
     @PUT("absensi/{id}")
     suspend fun updateAbsensi(
         @Path("id") id: String,
         @Body request: AbsensiUpdateRequest
     ): MessageResponse
+
+    @DELETE("absensi/{id}")
+    suspend fun deleteAbsensi(@Path("id") id: String): MessageResponse
 }
 
 // =========================
@@ -115,7 +127,7 @@ data class AktivitasUpsertRequest(
     val status: String
 )
 data class MessageResponse(val message: String)
-data class FcmTokenRequest(val token: String, val userId: Int? = null)
+data class FcmTokenRequest(val token: String)
 
 // Alat
 data class AlatDto(
@@ -156,6 +168,9 @@ data class GaleriDto(
     val uploadedByUserId: Int,
     val createdAtMillis: Long
 )
+data class GaleriUpdateRequest(
+    val keterangan: String
+)
 
 // Absensi
 data class AbsensiDto(
@@ -175,4 +190,6 @@ data class AbsensiUpsertRequest(
     val qrValue: String,
     val status: String
 )
-data class AbsensiUpdateRequest(val tipe: String)
+data class AbsensiUpdateRequest(
+    val tipe: String
+)

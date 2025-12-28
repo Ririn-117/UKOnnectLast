@@ -182,7 +182,7 @@ class PeminjamanViewModel(application: Application) : AndroidViewModel(applicati
         if (loan.status != "Dipinjam") return
         viewModelScope.launch {
             try {
-                api.kembalikanPeminjaman(loan.id, com.example.ukonnect2.network.PeminjamanKembalikanRequest(loan.jumlah))
+                api.batalkanPeminjaman(loan.id)
                 refreshAll()
                 onBatalkanSuccess(loan.id)
                 errorMessage = null

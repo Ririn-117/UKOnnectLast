@@ -10,7 +10,7 @@ object RetrofitClient {
 
     // 🔧 Ganti IP sesuai hasil ipconfig laptop kamu
     // Pastikan HP & laptop di jaringan WiFi yang sama
-    const val BASE_URL = "http://192.168.10.206:3000/"
+    const val BASE_URL = "http://192.168.100.90:3000/"
 
     val instance: ApiService by lazy {
         // Logging interceptor (opsional, tapi sangat membantu debugging)
